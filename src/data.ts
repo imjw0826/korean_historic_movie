@@ -12,6 +12,7 @@ export type Movie = {
   description: string;
   link: string;
   posterUrl: string;
+  posterSourceUrl?: string;
   metadataSource: string;
   verificationNote: string;
 };

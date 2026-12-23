@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/main.ts", "src/data.ts", "src/catalog.json"]
+  "include": ["src/main.ts", "src/data.ts", "src/catalog.json", "src/vite-env.d.ts"]
 }

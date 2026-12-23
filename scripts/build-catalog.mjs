@@ -303,6 +303,16 @@ const main = async () => {
     metadata.filter((item) => item.ok).map((item) => [item.title, item]),
   );
 
+  // 원문 목록의 구간이 영화 속 시대보다 뒤로 잡힌 경우만 바로잡는다
+  // (예: 고구려 배경 〈살수〉가 원문에서 '조선' 아래에 있음). 발해 말기처럼 경계가 애매한 경우는 원문을 따른다.
+  const LATER_SECTIONS = new Set(["조선", "구한말~일제강점기", "현대물"]);
+  const sectionForSetting = (settingStart, section) => {
+    if (settingStart < 1392 && LATER_SECTIONS.has(section)) {
+      return settingStart < 918 ? "삼국시대~남북국시대" : "고려";
+    }
+    return section;
+  };
+
   const movies = sourceItems.map((item) => {
     const title = displayTitleOverrides[item.title] ?? item.title;
     const metadataKey = metadataKeyOverrides[item.title] ?? title;
@@ -322,7 +332,7 @@ const main = async () => {
       id: slugify(`${item.releaseYear}-${title}`),
       title,
       releaseYear: item.releaseYear,
-      section: item.section,
+      section: sectionForSetting(timelineItem.settingStart, item.section),
       settingStart: timelineItem.settingStart,
       settingEnd: timelineItem.settingEnd,
       period: timelineItem.period,

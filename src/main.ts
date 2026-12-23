@@ -145,7 +145,7 @@ const preloadAdjacentPosters = () => {
     }
 
     const preloadImage = new Image();
-    preloadImage.src = currentMovies[index].posterUrl;
+    preloadImage.src = posterSrc(currentMovies[index].posterUrl);
   });
 };
 
@@ -223,6 +223,35 @@ const applySearch = () => {
   updateScene();
 };
 
+const escapeXml = (value: string) =>
+  value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[ch] ?? ch);
+
+/** 포스터를 못 불러올 때 쓰는 무채색 대체 이미지 (영화 제목을 넣어 어떤 영화인지 알 수 있게) */
+const fallbackPoster = (title: string) => {
+  const safe = escapeXml(title.length > 14 ? `${title.slice(0, 13)}…` : title);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="#f5f5f5"/><rect x="10.5" y="10.5" width="179" height="279" rx="10" fill="none" stroke="rgba(0,0,0,0.08)"/><text x="100" y="146" text-anchor="middle" font-family="Pretendard, system-ui, sans-serif" font-size="17" font-weight="600" fill="#0a0a0a">${safe}</text><text x="100" y="172" text-anchor="middle" font-family="Pretendard, system-ui, sans-serif" font-size="11" fill="#737373">포스터를 불러오지 못했어요</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+
+/** 저장소에 받아 둔 포스터(posters/…)와 대체 이미지(/…)는 배포 경로(base) 기준으로 바꾼다. */
+const posterSrc = (url: string) => {
+  if (/^https?:\/\//.test(url)) return url;
+  return `${import.meta.env.BASE_URL}${url.replace(/^\/+/, "")}`;
+};
+
+// 포스터 주소가 만료되거나 막히면 대체 이미지를 보여 준다 (error 이벤트는 버블링되지 않아 캡처 단계에서 받음)
+document.addEventListener(
+  "error",
+  (event) => {
+    const target = event.target;
+    if (target instanceof HTMLImageElement && target.hasAttribute("data-poster") && !target.dataset.fallback) {
+      target.dataset.fallback = "true";
+      target.src = fallbackPoster(target.dataset.posterTitle ?? "");
+    }
+  },
+  true,
+);
+
 const createPosterMarkup = () =>
   currentMovies
     .map((movie, index) => {
@@ -237,7 +266,7 @@ const createPosterMarkup = () =>
           rel="noreferrer noopener"
           title="${safeTitle}"
         >
-          <img src="${movie.posterUrl}" alt="${movie.title} 포스터" loading="lazy" />
+          <img src="${posterSrc(movie.posterUrl)}" alt="${movie.title} 포스터" loading="lazy" data-poster data-poster-title="${movie.title}" />
         </a>
       `;
     })

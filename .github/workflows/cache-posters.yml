@@ -1,0 +1,27 @@
+name: Cache Watcha posters
+
+# Actions 탭에서 직접 실행합니다. 실행한 브랜치에 포스터 파일과 바뀐 catalog.json을 커밋합니다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download posters
+        run: node scripts/cache-posters.mjs || echo "some posters failed; committing the ones that worked"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/posters src/catalog.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Cache Watcha posters in the repository"
+          git push
